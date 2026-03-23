@@ -1,0 +1,30 @@
+# Environments
+venv/
+env/
+.env/
+
+music_env_1/
+
+# API Keys and Secrets
+.env
+.flaskenv
+*.env
+
+# Project specific
+.vscode/
+.idea/
+
+# Node / React 
+node_modules/
+dist/
+build/
+.eslintcache
+
+# OS files
+.DS_Store
+Thumbs.db
+
+# Byte-compiled / optimized / DLL files
+__pycache__/
+*.py[cod]
+*$py.class
