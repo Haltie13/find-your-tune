@@ -1,0 +1,203 @@
+openapi: 3.0.3
+info:
+  title: Find Your Tune API
+  description: Multimodal music recommendation system using OpenMuQ/MuQ-MuLan-large and Qdrant.
+  version: 1.0.0
+servers:
+  - url: http://localhost:8000
+    description: Local Docker Backend
+tags:
+  - name: Search
+    description: Core semantic search endpoints
+  - name: Embedding
+    description: MuLan model vector generation
+paths:
+  /api/v1/search:
+    get:
+      tags:
+        - Search
+      summary: Semantic Music Search
+      description: Searches the Qdrant database using a text query encoded by MuLan-large.
+      operationId: searchMusic
+      parameters:
+        - name: query
+          in: query
+          description: The text prompt 
+          required: true
+          schema:
+            type: string
+        - name: limit
+          in: query
+          description: Number of tracks to return
+          required: false
+          schema:
+            type: integer
+            default: 5
+      responses:
+        '200':
+          description: Successful search operation
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/TrackResponse'
+        '422':
+          description: Validation Error
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HTTPValidationError'
+  /api/v1/search/audio:
+    post:
+      tags:
+        - Search
+      summary: Audio-based Music Search
+      description: Searches the Qdrant database using an uploaded audio snippet encoded by MuLan-large.
+      operationId: searchMusicByAudio
+      requestBody:
+        required: true
+        content:
+          multipart/form-data:
+            schema:
+              type: object
+              properties:
+                file:
+                  type: string
+                  format: binary
+                  description: The .mp3 or .wav file to search with
+                limit:
+                  type: integer
+                  default: 5
+                  description: Number of tracks to return
+      responses:
+        '200':
+          description: Successful search operation
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/TrackResponse'
+        '422':
+          description: Validation Error
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HTTPValidationError'
+
+  /api/v1/embed/text:
+    post:
+      tags:
+        - Embedding
+      summary: Generate Text Embedding
+      description: Processes text through MuLan-large to get a dense vector.
+      operationId: embedText
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                text:
+                  type: string
+                  example: "Heavy metal guitar riffs"
+      responses:
+        '200':
+          description: Successful embedding
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/EmbeddingResponse'
+
+  /api/v1/embed/audio:
+    post:
+      tags:
+        - Embedding
+      summary: Generate Audio Embedding
+      description: Uploads a 30-second MP3 snippet and processes it through MuLan-large.
+      operationId: embedAudio
+      requestBody:
+        required: true
+        content:
+          multipart/form-data:
+            schema:
+              type: object
+              properties:
+                file:
+                  type: string
+                  format: binary
+                  description: The .mp3 preview file
+      responses:
+        '200':
+          description: Successful embedding
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/EmbeddingResponse'
+
+components:
+  schemas:
+    TrackResponse:
+      type: object
+      required:
+        - track_id
+        - title
+        - artist
+        - preview_url
+        - cover_url
+      properties:
+        track_id:
+          type: string
+          description: Unique identifier 
+        title:
+          type: string
+          description: Track title
+        artist:
+          type: string
+          description: Artist name
+        album:
+          type: string
+          description: Album name
+        preview_url:
+          type: string
+          description: Local static path to the mp3 preview
+        cover_url:
+          type: string
+          description: Local static path to the album cover
+        similarity_score:
+          type: number
+          format: float
+          description: Cosine similarity score from Qdrant
+          example: 0.894
+
+    EmbeddingResponse:
+      type: object
+      properties:
+        vector:
+          type: array
+          items:
+            type: number
+            format: float
+          description: The 512-dimensional vector from MuLan
+
+    ValidationError:
+      type: object
+      properties:
+        loc:
+          type: array
+          items:
+            type: string
+        msg:
+          type: string
+        type:
+          type: string
+
+    HTTPValidationError:
+      type: object
+      properties:
+        detail:
+          type: array
+          items:
+            $ref: '#/components/schemas/ValidationError'
