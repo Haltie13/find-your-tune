@@ -40,9 +40,30 @@ export const Song = ({ song, isPlaying, onTogglePlay }: SongProps) => {
     setCurrentTime(0);
   };
 
+  const handleMouseEnter = (e: React.MouseEvent<HTMLDivElement>) => {
+    const container = e.currentTarget;
+    const text = container.querySelector('.scroll-text') as HTMLElement;
+    if (text) {
+      const diff = text.scrollWidth - container.clientWidth;
+      if (diff > 0) {
+        text.style.transform = `translateX(-${diff + 8}px)`;
+        text.style.transition = `transform ${Math.max(1.5, diff / 40)}s linear`;
+      }
+    }
+  };
+
+  const handleMouseLeave = (e: React.MouseEvent<HTMLDivElement>) => {
+    const container = e.currentTarget;
+    const text = container.querySelector('.scroll-text') as HTMLElement;
+    if (text) {
+      text.style.transform = 'translateX(0)';
+      text.style.transition = 'transform 0.5s ease-out';
+    }
+  };
+
   const progressPercent = duration > 0 ? (currentTime / duration) * 100 : 0;
   const matchPercent = song.similarity_score ? Math.round(song.similarity_score * 100) : null;
-  const showBpm = song.bpm && song.bpm > 0;
+  const showBpm = typeof song.bpm === 'number' && song.bpm > 0;
   const genresList = Array.isArray(song.genre) ? song.genre : song.genre ? [song.genre] : [];
 
   return (
@@ -111,19 +132,31 @@ export const Song = ({ song, isPlaying, onTogglePlay }: SongProps) => {
         </div>
 
         <div className="flex-1 min-w-0">
-          <div className="flex flex-wrap items-start justify-between gap-2">
-            <div>
-              <h3 className="truncate text-lg font-bold text-white transition-colors hover:text-purple-400">
-                {song.title}
-              </h3>
-              <p className="truncate text-sm text-gray-400">
-                {song.artist} • <span className="text-gray-500">{song.album}</span>
-              </p>
+          <div className="flex items-center justify-between gap-4 w-full min-w-0">
+            <div className="flex-1 min-w-0">
+              <div
+                onMouseEnter={handleMouseEnter}
+                onMouseLeave={handleMouseLeave}
+                className="w-full overflow-hidden whitespace-nowrap"
+              >
+                <h3 className="scroll-text inline-block text-lg font-bold text-white transition-colors hover:text-purple-400">
+                  {song.title}
+                </h3>
+              </div>
+              <div
+                onMouseEnter={handleMouseEnter}
+                onMouseLeave={handleMouseLeave}
+                className="w-full overflow-hidden whitespace-nowrap mt-0.5"
+              >
+                <p className="scroll-text inline-block text-sm text-gray-400">
+                  {song.artist} • <span className="text-gray-500">{song.album}</span>
+                </p>
+              </div>
             </div>
 
-            <div className="flex items-center gap-2">
+            <div className="shrink-0 flex items-center">
               {matchPercent !== null && (
-                <span className="rounded-full bg-gradient-to-r from-purple-500/10 to-blue-500/10 border border-purple-500/20 px-3 py-1 text-xs font-semibold text-purple-300 shadow-sm">
+                <span className="rounded-full bg-gradient-to-r from-purple-500/10 to-blue-500/10 border border-purple-500/20 px-3 py-1 text-xs font-semibold text-purple-300 shadow-sm whitespace-nowrap">
                   {matchPercent}% match
                 </span>
               )}

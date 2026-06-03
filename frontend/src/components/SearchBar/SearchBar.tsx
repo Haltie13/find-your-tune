@@ -24,7 +24,7 @@ export const SearchBar = ({ onSearch }: SearchBarProps) => {
     }
 
     onSearch({
-      query: selectedFile ? '' : normalizedQuery,
+      query: normalizedQuery,
       file: selectedFile,
     });
   };
@@ -39,9 +39,6 @@ export const SearchBar = ({ onSearch }: SearchBarProps) => {
     }
 
     setSelectedFile(file);
-    if (file) {
-      setQuery('');
-    }
   };
 
   const handleClearFile = () => {
@@ -53,54 +50,50 @@ export const SearchBar = ({ onSearch }: SearchBarProps) => {
 
   return (
     <form onSubmit={handleSubmit} className="w-full">
-      <div className="relative w-full">
-        <input
-          type="text"
-          value={selectedFile ? `Plik audio: ${selectedFile.name}` : query}
-          onChange={(e: ChangeEvent<HTMLInputElement>) => setQuery(e.target.value)}
-          disabled={!!selectedFile}
-          placeholder={
-            selectedFile
-              ? 'Wyszukiwanie plikiem audio (usuń plik, aby wpisać tekst)...'
-              : 'Opisz vibe, nastrój, gatunek lub załaduj plik audio...'
-          }
-          className={`w-full rounded-full border py-4 pl-14 pr-14 text-gray-100 transition-all duration-300 placeholder:text-gray-500 focus:outline-none ${
-            selectedFile
-              ? 'border-purple-500/50 bg-purple-950/15 text-purple-300 font-medium cursor-not-allowed'
-              : 'border-[#333] bg-[#1e1e20] focus:border-[#555]'
-          }`}
-        />
-
-        {selectedFile ? (
+      {selectedFile && (
+        <div className="mb-2 flex items-center justify-between rounded-full bg-purple-500/10 border border-purple-500/20 px-4 py-1.5 text-purple-300 text-xs font-semibold w-fit transition-all duration-300 animate-fadeIn">
+          <span className="truncate max-w-[200px] md:max-w-md">📎 {selectedFile.name}</span>
           <button
             type="button"
             onClick={handleClearFile}
-            className="absolute left-2 top-1/2 -translate-y-1/2 cursor-pointer rounded-full bg-red-500/10 border border-red-500/20 p-2.5 text-red-400 transition-all duration-200 hover:bg-red-500/20 hover:text-red-300 active:scale-95"
+            className="ml-2 text-purple-400 hover:text-purple-200 transition-colors cursor-pointer"
             title="Usuń plik"
           >
-            <svg className="h-5 w-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-              <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M19 7l-.867 12.142A2 2 0 0116.138 21H7.862a2 2 0 01-1.995-1.858L5 7m5 4v6m4-6v6m1-10V4a1 1 0 00-1-1h-4a1 1 0 00-1 1v3M4 7h16" />
-            </svg>
+            ✕
           </button>
-        ) : (
-          <label className="absolute left-2 top-1/2 -translate-y-1/2 cursor-pointer rounded-full bg-[#333] p-2.5 text-white transition-colors hover:bg-[#444] active:scale-95">
-            <input
-              ref={fileInputRef}
-              type="file"
-              accept="audio/mpeg,.mp3"
-              onChange={handleFileChange}
-              className="hidden"
-            />
-            <svg className="h-5 w-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-              <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M7 16a4 4 0 01-.88-7.903A5 5 0 1115.9 6L16 6a5 5 0 011 9.9M9 19l3 3m0 0l3-3m-3 3V10" />
-            </svg>
-          </label>
-        )}
+        </div>
+      )}
+
+      <div className="relative w-full">
+        <input
+          type="text"
+          value={query}
+          onChange={(e: ChangeEvent<HTMLInputElement>) => setQuery(e.target.value)}
+          placeholder="Opisz vibe, nastrój, gatunek lub załaduj plik audio..."
+          className="w-full rounded-full border py-4 pl-14 pr-14 text-gray-100 bg-[#1e1e20] border-[#333] focus:border-[#555] transition-all duration-300 placeholder:text-gray-500 focus:outline-none"
+        />
+
+        <label className={`absolute left-2 top-1/2 -translate-y-1/2 cursor-pointer rounded-full p-2.5 transition-all duration-200 active:scale-95 ${
+          selectedFile
+            ? 'bg-purple-500/20 text-purple-300 border border-purple-500/35 hover:bg-purple-500/30'
+            : 'bg-[#333] text-white hover:bg-[#444]'
+        }`}>
+          <input
+            ref={fileInputRef}
+            type="file"
+            accept="audio/mpeg,.mp3"
+            onChange={handleFileChange}
+            className="hidden"
+          />
+          <svg className="h-5 w-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+            <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M7 16a4 4 0 01-.88-7.903A5 5 0 1115.9 6L16 6a5 5 0 011 9.9M9 19l3 3m0 0l3-3m-3 3V10" />
+          </svg>
+        </label>
 
         <button
           type="submit"
           className={`absolute right-2 top-1/2 -translate-y-1/2 rounded-full p-2.5 text-white transition-all duration-300 active:scale-95 ${
-            selectedFile
+            query.trim() || selectedFile
               ? 'bg-purple-600 hover:bg-purple-500 shadow-lg shadow-purple-500/20'
               : 'bg-[#333] hover:bg-[#444]'
           }`}
@@ -113,3 +106,4 @@ export const SearchBar = ({ onSearch }: SearchBarProps) => {
     </form>
   );
 };
+

@@ -13,48 +13,12 @@ tags:
     description: MuLan model vector generation
 paths:
   /api/v1/search:
-    get:
-      tags:
-        - Search
-      summary: Semantic Music Search
-      description: Searches the Qdrant database using a text query encoded by MuLan-large.
-      operationId: searchMusic
-      parameters:
-        - name: query
-          in: query
-          description: The text prompt 
-          required: true
-          schema:
-            type: string
-        - name: limit
-          in: query
-          description: Number of tracks to return
-          required: false
-          schema:
-            type: integer
-            default: 5
-      responses:
-        '200':
-          description: Successful search operation
-          content:
-            application/json:
-              schema:
-                type: array
-                items:
-                  $ref: '#/components/schemas/TrackResponse'
-        '422':
-          description: Validation Error
-          content:
-            application/json:
-              schema:
-                $ref: '#/components/schemas/HTTPValidationError'
-  /api/v1/search/audio:
     post:
       tags:
         - Search
-      summary: Audio-based Music Search
-      description: Searches the Qdrant database using an uploaded audio snippet encoded by MuLan-large.
-      operationId: searchMusicByAudio
+      summary: Unified RRF Music Search
+      description: Searches the Qdrant database using a text query (and lyrics) or uploaded audio snippet, applying Reciprocal Rank Fusion (RRF).
+      operationId: searchMusic
       requestBody:
         required: true
         content:
@@ -62,6 +26,9 @@ paths:
             schema:
               type: object
               properties:
+                query:
+                  type: string
+                  description: The text search prompt
                 file:
                   type: string
                   format: binary
@@ -103,6 +70,31 @@ paths:
                 text:
                   type: string
                   example: "Heavy metal guitar riffs"
+      responses:
+        '200':
+          description: Successful embedding
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/EmbeddingResponse'
+
+  /api/v1/embed/lyrics:
+    post:
+      tags:
+        - Embedding
+      summary: Generate Lyrics Embedding
+      description: Processes text through nomic-embed-text-v1.5 to get a dense vector.
+      operationId: embedLyrics
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                text:
+                  type: string
+                  example: "Some lyrics of a song"
       responses:
         '200':
           description: Successful embedding
