@@ -2,7 +2,7 @@ import torch
 from sentence_transformers import SentenceTransformer
 
 
-class NolanService:
+class NomicService:
     _instance = None
 
     def __new__(cls):
@@ -25,4 +25,4 @@ class NolanService:
         return embedding[0].tolist()
 
 
-nolan_service = NolanService()
+nomic_service = NomicService()

@@ -1,17 +1,19 @@
 import os
 import uuid
+from typing import Any, Optional
 from qdrant_client import QdrantClient
-from qdrant_client.http.models import Distance, VectorParams, PointStruct, Filter, FieldCondition, MatchAny, Prefetch, FormulaQuery, MultExpression, SumExpression
+from qdrant_client.http.models import Distance, VectorParams, PointStruct, Filter, FieldCondition, MatchAny, Prefetch, RrfQuery, Rrf
+
 
 class QdrantService:
-    def __init__(self):
+    def __init__(self) -> None:
         host = os.getenv('QDRANT_HOST', 'localhost')
         port = int(os.getenv('QDRANT_PORT', 6333))
         self.client = QdrantClient(host=host, port=port)
         self.collection_name = 'music_tracks'
         self._ensure_collection()
 
-    def _ensure_collection(self):
+    def _ensure_collection(self) -> None:
         collections = self.client.get_collections().collections
         exists = any(c.name == self.collection_name for c in collections)
         if exists:
@@ -36,11 +38,11 @@ class QdrantService:
                 vectors_config={
                     'audio': VectorParams(size=512, distance=Distance.COSINE),
                     'text': VectorParams(size=512, distance=Distance.COSINE),
-                    "nomic_lyrics": VectorParams(size=768, distance=Distance.COSINE),
+                    'nomic_lyrics': VectorParams(size=768, distance=Distance.COSINE),
                 },
             )
 
-    def _filter_genres(self, genres: list[str]):
+    def _filter_genres(self, genres: Optional[list[str]]) -> Optional[Filter]:
         if genres:
             return Filter(
                 must=[
@@ -52,7 +54,7 @@ class QdrantService:
             )
         return None
 
-    def upsert_track(self, track_id: str, vectors: dict[str, list[float]], payload: dict):
+    def upsert_track(self, track_id: str, vectors: dict[str, list[float]], payload: dict[str, Any]) -> None:
         try:
             point_id = int(track_id)
         except ValueError:
@@ -61,7 +63,7 @@ class QdrantService:
         point = PointStruct(id=point_id, vector=vectors, payload=payload)
         self.client.upsert(collection_name=self.collection_name, points=[point])
 
-    def search(self, vector: list[float], limit: int = 5, genres: list[str] = None, vector_name: str = 'audio'):
+    def search(self, vector: list[float], limit: int = 5, genres: Optional[list[str]] = None, vector_name: str = 'audio') -> list[Any]:
         query_filter = self._filter_genres(genres)
         response = self.client.query_points(
             collection_name=self.collection_name,
@@ -72,10 +74,9 @@ class QdrantService:
         )
         return response.points
 
-    def search_rrf(self, queries: dict[str, list[float]], weights: dict[str, float] = None, limit: int = 5, genres: list[str] = None):
+    def search_rrf(self, queries: dict[str, list[float]], limit: int = 5, genres: Optional[list[str]] = None) -> list[Any]:
         query_filter = self._filter_genres(genres)
         prefetch = []
-        logits_weights = []
         for vector_name, vector in queries.items():
             prefetch.append(
                 Prefetch(
@@ -85,39 +86,14 @@ class QdrantService:
                     filter=query_filter
                 )
             )
-            w = weights.get(vector_name, 1.0) if weights else 1.0
-            logits_weights.append(w)
-
-        queries_weights = self._soft_max(logits_weights)
-
-        weighted_formula = FormulaQuery(
-            formula=SumExpression(
-                sum=[
-                    MultExpression(mult=[weight, f"$score[{i}]"]) for i, weight in enumerate(queries_weights)
-                ]
-            )
-        )
-        
         response = self.client.query_points(
             collection_name=self.collection_name,
             prefetch=prefetch,
-            query=weighted_formula,
+            query=RrfQuery(rrf=Rrf()),
             limit=limit,
             query_filter=query_filter
         )
         return response.points
 
-    def _soft_max(self, logits: list[float]) -> list[float]:
-        import math
-        max_logit = max(logits)
-        exp_logits = [math.exp(x - max_logit) for x in logits]
-        
-        sum_exp_logits = sum(exp_logits)
-        
-        probabilities = [exp_x / sum_exp_logits for exp_x in exp_logits]
-        
-        return probabilities
-
 
 qdrant_service = QdrantService()
-

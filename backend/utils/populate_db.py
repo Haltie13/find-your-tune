@@ -7,7 +7,7 @@ sys.path.append(str(Path(__file__).resolve().parent.parent))
 from clients.deezer_client import DeezerClient
 from repositories.song_repository import LocalSongRepository
 from services.mulan_service import mulan_service
-from services.nolan_service import nolan_service
+from services.nomic_service import nomic_service
 from services.qdrant_service import qdrant_service
 from services.song_service import fetch_song_record
 
@@ -101,13 +101,13 @@ def populate() -> None:
             if lyrics and lyrics.strip():
                 try:
                     prefixed_lyrics = f"search_document: {lyrics.strip()}"
-                    nomic_vector = nolan_service.embed_text(prefixed_lyrics)
+                    nomic_vector = nomic_service.embed_text(prefixed_lyrics)
                 except Exception as e:
                     print(f"Embedding lyrics with Nolan failed: {e}")
             else:
                 try:
                     prefixed_lyrics = f"search_document: {desc}"
-                    nomic_vector = nolan_service.embed_text(prefixed_lyrics)
+                    nomic_vector = nomic_service.embed_text(prefixed_lyrics)
                 except Exception as e:
                     print(f"Embedding fallback lyrics with Nolan failed: {e}")
 

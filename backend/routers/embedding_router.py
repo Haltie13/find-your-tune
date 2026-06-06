@@ -4,7 +4,7 @@ from typing import Optional
 from fastapi import APIRouter, File, UploadFile, HTTPException, Query, Form
 from pydantic import BaseModel
 from services.mulan_service import mulan_service
-from services.nolan_service import nolan_service
+from services.nomic_service import nomic_service
 from services.qdrant_service import qdrant_service
 
 router = APIRouter(tags=['embedding'])
@@ -26,7 +26,7 @@ async def embed_text(request: TextRequest):
 @router.post('/embed/lyrics')
 async def embed_lyrics(request: TextRequest):
     try:
-        embedding = nolan_service.embed_text(request.text)
+        embedding = nomic_service.embed_text(request.text)
         return {'vector': embedding}
     except Exception as e:
         raise HTTPException(status_code=500, detail=str(e))
@@ -68,7 +68,7 @@ async def search(
             vector_audio = mulan_service.embed_audio(temp_path)
             vector_text = mulan_service.embed_text(query)
             prefixed_query = f'search_query: {query}'
-            vector_lyrics = nolan_service.embed_text(prefixed_query)
+            vector_lyrics = nomic_service.embed_text(prefixed_query)
 
             queries['audio'] = vector_audio
             queries['text'] = vector_text
@@ -80,23 +80,17 @@ async def search(
 
             vector_audio = mulan_service.embed_audio(temp_path)
             queries['audio'] = vector_audio
-            queries['text'] = vector_audio
+            # queries['text'] = vector_audio
         else:
             vector_text = mulan_service.embed_text(query)
             prefixed_query = f'search_query: {query}'
-            vector_lyrics = nolan_service.embed_text(prefixed_query)
+            vector_lyrics = nomic_service.embed_text(prefixed_query)
 
             queries['audio'] = vector_text
             queries['text'] = vector_text
             queries['nomic_lyrics'] = vector_lyrics
 
-        weights = {
-            'audio': 1.1,
-            'text': 0.8,
-            'nomic_lyrics': 1.2
-        }
-
-        points = qdrant_service.search_rrf(queries, weights=weights, limit=limit, genres=genres)
+        points = qdrant_service.search_rrf(queries, limit=limit, genres=genres)
         results = []
         for point in points:
             payload = point.payload
