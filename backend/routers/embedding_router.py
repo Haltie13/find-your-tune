@@ -60,18 +60,17 @@ async def search(
     temp_path = None
     try:
         queries = {}
+
         if file and query:
             temp_path = f'temp_search_{file.filename}'
             with open(temp_path, 'wb') as buffer:
                 shutil.copyfileobj(file.file, buffer)
 
             vector_audio = mulan_service.embed_audio(temp_path)
-            vector_text = mulan_service.embed_text(query)
             prefixed_query = f'search_query: {query}'
             vector_lyrics = nomic_service.embed_text(prefixed_query)
 
             queries['audio'] = vector_audio
-            queries['text'] = vector_text
             queries['nomic_lyrics'] = vector_lyrics
         elif file:
             temp_path = f'temp_search_{file.filename}'
@@ -80,17 +79,16 @@ async def search(
 
             vector_audio = mulan_service.embed_audio(temp_path)
             queries['audio'] = vector_audio
-            # queries['text'] = vector_audio
         else:
             vector_text = mulan_service.embed_text(query)
             prefixed_query = f'search_query: {query}'
             vector_lyrics = nomic_service.embed_text(prefixed_query)
 
             queries['audio'] = vector_text
-            queries['text'] = vector_text
             queries['nomic_lyrics'] = vector_lyrics
 
-        points = qdrant_service.search_rrf(queries, limit=limit, genres=genres)
+        points = qdrant_service.search_combined(queries, limit=limit, genres=genres)
+
         results = []
         for point in points:
             payload = point.payload

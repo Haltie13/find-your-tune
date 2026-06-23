@@ -1,8 +1,16 @@
 import os
 import uuid
+from dataclasses import dataclass
 from typing import Any, Optional
 from qdrant_client import QdrantClient
-from qdrant_client.http.models import Distance, VectorParams, PointStruct, Filter, FieldCondition, MatchAny, Prefetch, RrfQuery, Rrf
+from qdrant_client.http.models import Distance, VectorParams, PointStruct, Filter, FieldCondition, MatchAny, HasIdCondition, Prefetch, RrfQuery, Rrf
+
+
+@dataclass
+class ScoredPoint:
+    id: Any
+    score: float
+    payload: dict[str, Any]
 
 
 class QdrantService:
@@ -94,6 +102,46 @@ class QdrantService:
             query_filter=query_filter
         )
         return response.points
+
+    def get_cosine_scores(self, vector: list[float], point_ids: list[Any], vector_name: str = 'audio') -> dict[Any, float]:
+        response = self.client.query_points(
+            collection_name=self.collection_name,
+            query=vector,
+            using=vector_name,
+            query_filter=Filter(must=[HasIdCondition(has_id=point_ids)]),
+            limit=len(point_ids)
+        )
+        return {p.id: p.score for p in response.points}
+
+    def search_combined(self, queries: dict[str, list[float]], limit: int = 5, genres: Optional[list[str]] = None) -> list[ScoredPoint]:
+        query_filter = self._filter_genres(genres)
+        score_map: dict[Any, list[float]] = {}
+        payload_map: dict[Any, dict[str, Any]] = {}
+
+        for vector_name, vector in queries.items():
+            response = self.client.query_points(
+                collection_name=self.collection_name,
+                query=vector,
+                using=vector_name,
+                limit=max(limit * 3, 50),
+                query_filter=query_filter,
+            )
+            for point in response.points:
+                if point.id not in score_map:
+                    score_map[point.id] = []
+                    payload_map[point.id] = point.payload or {}
+                score_map[point.id].append(point.score)
+
+        ranked = sorted(
+            score_map.items(),
+            key=lambda x: sum(x[1]) / len(x[1]),
+            reverse=True
+        )[:limit]
+
+        return [
+            ScoredPoint(id=pid, score=sum(scores) / len(scores), payload=payload_map[pid])
+            for pid, scores in ranked
+        ]
 
 
 qdrant_service = QdrantService()

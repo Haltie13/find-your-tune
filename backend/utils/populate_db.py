@@ -20,7 +20,7 @@ def populate() -> None:
     unique_tracks = {}
 
     for genre_id in genre_ids:
-        if len(unique_tracks) >= 500:
+        if len(unique_tracks) >= 1000:
             break
 
         for index in range(0, 300, 50):
