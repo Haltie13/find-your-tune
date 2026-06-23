@@ -29,3 +29,8 @@ Thumbs.db
 __pycache__/
 *.py[cod]
 *$py.class
+
+# Data
+data/media/*
+data/songs/*
+data/qdrant_storage/*
